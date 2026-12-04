@@ -10,6 +10,7 @@ import { CheckCircle2, Clock, Copy, Loader2, MessageCircle, MessageSquareWarning
 import { createClient } from '@/lib/supabaseClient';
 import { showToast } from '@/components/Toast';
 import { MARCA } from '@/lib/marca';
+import { primerNombre } from '@/lib/nombrePersona';
 
 type Aprobador = { id: string; full_name: string };
 type Solicitud = {
@@ -82,7 +83,7 @@ export default function PedirAprobacion({ cotizacion, soloHistorial = false }: {
   const nombreDe = (id: string) => aprobadores.find((a) => a.id === id)?.full_name || 'Aprobador';
   const otros = soloHistorial ? [] : aprobadores.filter((a) => a.id !== yo);
   const mensaje = enlace
-    ? `Hola ${enlace.aprobador.split(' ').find((p) => !/^ing\.?$/i.test(p)) || ''}, ¿me ayudas a revisar y aprobar la cotización ${cotizacion.folio} de ${MARCA.nombre} para ${cotizacion.empresa}? Aquí la ves y la firmas: ${enlace.url}`
+    ? `Hola ${primerNombre(enlace.aprobador)}, ¿me ayudas a revisar y aprobar la cotización ${cotizacion.folio} de ${MARCA.nombre} para ${cotizacion.empresa}? Aquí la ves y la firmas: ${enlace.url}`
     : '';
 
   if (error) return <p className="text-[12.5px] text-red mt-3">{error}</p>;

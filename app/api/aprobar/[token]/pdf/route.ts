@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { cargarCotizacionDelEnlace } from '@/lib/aprobacionRemota';
 import { generateCotizacionPdf } from '@/lib/generateCotizacionPdf';
+import { puestoDelFirmante } from '@/lib/firmantesCotizacion';
+import { createAdminClient } from '@/lib/supabaseAdmin';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +26,9 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ toke
 
   let pdf: Uint8Array;
   try {
-    pdf = await generateCotizacionPdf(cotizacion as any, lineas as any[]);
+    // cargarCotizacionDelEnlace ya exige la llave del servidor.
+    const puesto = await puestoDelFirmante(createAdminClient(), (cotizacion as any).firmante_nombre);
+    pdf = await generateCotizacionPdf(cotizacion as any, lineas as any[], puesto);
   } catch (err: any) {
     console.error('[aprobar-pdf] Error generando PDF:', err?.message);
     return NextResponse.json({ error: 'No se pudo generar el PDF. Intenta de nuevo.' }, { status: 500 });

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabaseServer';
 import { generateCotizacionPdf } from '@/lib/generateCotizacionPdf';
+import { puestoDelFirmante } from '@/lib/firmantesCotizacion';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +34,8 @@ export async function GET(request: NextRequest, props: { params: Promise<{ id: s
 
   let pdfBytes: Uint8Array;
   try {
-    pdfBytes = await generateCotizacionPdf(cotizacion as any, (lineas as any[]) || []);
+    const puesto = await puestoDelFirmante(supabase, cotizacion.firmante_nombre);
+    pdfBytes = await generateCotizacionPdf(cotizacion as any, (lineas as any[]) || [], puesto);
   } catch (err: any) {
     console.error('[cotizaciones-pdf] Error generando PDF:', err?.message, err?.stack);
     return NextResponse.json({ error: 'No se pudo generar el PDF. Intenta de nuevo; si sigue fallando, avisa a quien administra la app.' }, { status: 500 });

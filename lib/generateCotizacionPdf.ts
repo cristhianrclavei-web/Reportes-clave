@@ -62,7 +62,9 @@ async function descargarFoto(foto: string): Promise<Uint8Array | null> {
   }
 }
 
-export async function generateCotizacionPdf(cot: Cotizacion, lineas: LineaCotizacion[]): Promise<Uint8Array> {
+// puestoFirmante: el puesto de quien firma «Atentamente» (de su perfil), para
+// que salga debajo de su nombre como en su firma de correo.
+export async function generateCotizacionPdf(cot: Cotizacion, lineas: LineaCotizacion[], puestoFirmante?: string | null): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();
   const { font, bold, display } = await embedBrandFonts(pdfDoc);
   const contentW = PAGE_W - MARGIN * 2;
@@ -480,6 +482,7 @@ export async function generateCotizacionPdf(cot: Cotizacion, lineas: LineaCotiza
   const firmaLineas: [string, boolean][] = [
     ['Atentamente:', true],
     [cot.firmante_nombre || '', false],
+    [cot.firmante_nombre ? (puestoFirmante || '').trim() : '', false],
     [cot.firmante_correo || '', false],
     [TELS_CONTACTO, false],
     [SITIO_WEB, false],

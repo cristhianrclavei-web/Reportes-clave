@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabaseServer';
 import { generateCotizacionPdf } from '@/lib/generateCotizacionPdf';
+import { puestoDelFirmante } from '@/lib/firmantesCotizacion';
+import { createAdminClient, hayClienteAdmin } from '@/lib/supabaseAdmin';
 import type { Cotizacion, LineaCotizacion } from '@/lib/cotizaciones';
 
 export const dynamic = 'force-dynamic';
@@ -25,7 +27,9 @@ export async function GET(request: NextRequest, props: { params: Promise<{ id: s
 
   let pdfBytes: Uint8Array;
   try {
-    pdfBytes = await generateCotizacionPdf(cotizacion, lineas);
+    // Sin sesión no se pueden leer perfiles: el puesto se lee con la llave del servidor.
+    const puesto = hayClienteAdmin() ? await puestoDelFirmante(createAdminClient(), cotizacion.firmante_nombre) : null;
+    pdfBytes = await generateCotizacionPdf(cotizacion, lineas, puesto);
   } catch (err: any) {
     console.error('[cotizaciones-pdf-cliente] Error generando PDF:', err?.message, err?.stack);
     return NextResponse.json({ error: 'No se pudo generar el PDF. Intenta de nuevo; si sigue fallando, avisa a quien administra la app.' }, { status: 500 });

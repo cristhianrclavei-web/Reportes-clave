@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabaseServer';
 import { generateCotizacionPdf } from '@/lib/generateCotizacionPdf';
+import { puestoDelFirmante } from '@/lib/firmantesCotizacion';
 import { cotizacionDeVistaPrevia, type CotizacionInput } from '@/lib/cotizaciones';
 
 export const dynamic = 'force-dynamic';
@@ -82,7 +83,8 @@ export async function POST(request: NextRequest) {
   const { cotizacion, lineas } = cotizacionDeVistaPrevia(revisado.data.cotizacion as CotizacionInput, revisado.data.folio);
 
   try {
-    const pdf = await generateCotizacionPdf(cotizacion, lineas);
+    const puesto = await puestoDelFirmante(supabase, cotizacion.firmante_nombre);
+    const pdf = await generateCotizacionPdf(cotizacion, lineas, puesto);
     return new NextResponse(new Uint8Array(pdf), {
       status: 200,
       headers: {
