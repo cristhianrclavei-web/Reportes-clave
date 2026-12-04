@@ -45,11 +45,14 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ toke
   }
 
   const cliente = (report.empresa_cliente || 'cliente').replace(/[^a-z0-9]+/gi, '-');
+  // Nombre distinto ya firmado: si el teléfono guardó antes el PDF sin firma,
+  // no abre ese archivo viejo en lugar de la copia firmada.
+  const prefijo = estado === 'firmado' ? 'reporte-firmado' : 'reporte-sin-firmar';
   return new NextResponse(new Uint8Array(pdf), {
     status: 200,
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `inline; filename="reporte-${report.fecha}-${cliente}.pdf"`,
+      'Content-Disposition': `inline; filename="${prefijo}-${report.fecha}-${cliente}.pdf"`,
       'Cache-Control': 'no-store, no-cache, must-revalidate',
       'X-Content-Type-Options': 'nosniff',
     },

@@ -75,7 +75,7 @@ function AvisoSeguridad({ folio }: { folio: string }) {
 function BotonCopiaPdf({ token, texto }: { token: string; texto: string }) {
   return (
     <a
-      href={`/api/firmar/${token}/pdf`}
+      href={`/api/firmar/${token}/pdf?copia=firmada`}
       target="_blank"
       rel="noopener"
       className="mt-4 w-full min-h-[48px] rounded-2xl bg-teal text-inkOnAccent font-semibold text-[15px] inline-flex items-center justify-center gap-2"

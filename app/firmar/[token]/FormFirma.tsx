@@ -43,7 +43,7 @@ export default function FormFirma({ token }: { token: string }) {
         <p className="font-display font-bold text-[20px]">¡Gracias, firma recibida!</p>
         <p className="text-[14px] text-ink/75 mt-1">{MARCA.nombre} ya tiene tu firma en el reporte. Guarda tu copia; trae una hoja con la constancia de tu firma.</p>
         <a
-          href={`/api/firmar/${token}/pdf`}
+          href={`/api/firmar/${token}/pdf?copia=firmada`}
           target="_blank"
           rel="noopener"
           className="mt-4 w-full min-h-[48px] rounded-2xl bg-teal text-inkOnAccent font-semibold text-[15px] inline-flex items-center justify-center gap-2"
