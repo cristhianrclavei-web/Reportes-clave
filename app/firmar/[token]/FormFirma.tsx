@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, FileDown } from 'lucide-react';
 import SignaturePad, { SignaturePadHandle } from '@/components/SignaturePad';
 import { MARCA } from '@/lib/marca';
 
@@ -41,7 +41,15 @@ export default function FormFirma({ token }: { token: string }) {
       <div className="rounded-3xl bg-teal/10 border border-teal/30 p-6 text-center">
         <CheckCircle2 size={34} className="mx-auto text-teal mb-2" />
         <p className="font-display font-bold text-[20px]">¡Gracias, firma recibida!</p>
-        <p className="text-[14px] text-ink/75 mt-1">{MARCA.nombre} ya tiene tu firma en el reporte. Ya puedes cerrar esta página.</p>
+        <p className="text-[14px] text-ink/75 mt-1">{MARCA.nombre} ya tiene tu firma en el reporte. Guarda tu copia; trae una hoja con la constancia de tu firma.</p>
+        <a
+          href={`/api/firmar/${token}/pdf`}
+          target="_blank"
+          rel="noopener"
+          className="mt-4 w-full min-h-[48px] rounded-2xl bg-teal text-inkOnAccent font-semibold text-[15px] inline-flex items-center justify-center gap-2"
+        >
+          <FileDown size={18} /> Descargar mi copia firmada (PDF)
+        </a>
       </div>
     );
   }
@@ -63,7 +71,7 @@ export default function FormFirma({ token }: { token: string }) {
         <SignaturePad ref={padRef} titulo="Tu firma" onCambio={setFirma} />
       </div>
       <p className="text-[12px] text-muted mt-3 leading-relaxed">
-        Al firmar confirmas que recibiste el servicio descrito arriba. La firma se agrega al reporte con la fecha y hora de hoy.
+        Al firmar confirmas que recibiste el servicio descrito arriba. La firma se agrega solo a este reporte con la fecha y hora de hoy, junto con la constancia descrita en «Tu seguridad».
       </p>
       {error && <p className="text-[13px] text-red font-semibold mt-3">{error}</p>}
       <button

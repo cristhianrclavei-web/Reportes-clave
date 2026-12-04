@@ -38,7 +38,7 @@ export default function FirmaPendiente({ report }: { report: { id: string; fecha
   }
 
   function mensaje(url: string) {
-    return `Hola, le comparto el reporte de servicio de ${MARCA.nombre} del ${fechaDMA(report.fecha)} (${report.empresa_cliente}, folio ${report.id.slice(0, 8).toUpperCase()}) para su firma de conformidad: ${url}`;
+    return `Hola, le comparto el reporte de servicio de ${MARCA.nombre} del ${fechaDMA(report.fecha)} (${report.empresa_cliente}, folio ${report.id.slice(0, 8).toUpperCase()}) para su firma de conformidad: ${url}\n\nEn el enlace verá el detalle del trabajo; solo le pide su nombre y su firma (nunca contraseñas ni datos bancarios). Al firmar puede descargar su copia en PDF. Cualquier duda, llámenos al ${MARCA.telefonos}.`;
   }
 
   async function porWhatsApp() {

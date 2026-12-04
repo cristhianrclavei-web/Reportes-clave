@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { SearchX, CheckCircle2, Clock } from 'lucide-react';
+import { SearchX, CheckCircle2, Clock, ShieldCheck, FileDown } from 'lucide-react';
 import Logo from '@/components/Logo';
 import { MARCA } from '@/lib/marca';
 import { fechaDMA } from '@/lib/etiquetaMantenimiento';
@@ -50,6 +50,41 @@ function Aviso({ icono, color, titulo, texto }: { icono: React.ReactNode; color:
   );
 }
 
+// Lo que pide y lo que no pide esta página, para que el cliente firme con
+// confianza. Todo lo que dice aquí debe seguir siendo cierto si cambia la
+// página: no pedir contraseñas, ni datos bancarios, ni instalar nada.
+function AvisoSeguridad({ folio }: { folio: string }) {
+  return (
+    <div className="rounded-3xl bg-teal/5 border border-teal/30 p-5 mb-4">
+      <p className="flex items-center gap-2 text-[12px] uppercase tracking-wider text-teal font-semibold mb-2">
+        <ShieldCheck size={18} /> Tu seguridad
+      </p>
+      <ul className="text-[13.5px] text-ink/85 space-y-1.5 list-disc pl-5 leading-relaxed">
+        <li>Esta página solo te pide <b>tu nombre y tu firma</b>. Nunca te pediremos contraseñas, datos bancarios, códigos ni que instales algo.</li>
+        <li>Tu firma se usa <b>únicamente para este reporte</b> (folio {folio}) y el enlace solo sirve una vez.</li>
+        <li>Como constancia se guardan la fecha y hora, la dirección IP y el tipo de teléfono o computadora desde donde firmas, junto con una huella digital del reporte: si alguien lo cambiara después, se notaría.</li>
+        <li>Al terminar puedes descargar tu copia firmada en PDF.</li>
+      </ul>
+      <p className="text-[12.5px] text-muted mt-3">
+        ¿Dudas sobre este enlace? Llama a {MARCA.nombre} al {MARCA.telefonos} antes de firmar.
+      </p>
+    </div>
+  );
+}
+
+function BotonCopiaPdf({ token, texto }: { token: string; texto: string }) {
+  return (
+    <a
+      href={`/api/firmar/${token}/pdf`}
+      target="_blank"
+      rel="noopener"
+      className="mt-4 w-full min-h-[48px] rounded-2xl bg-teal text-inkOnAccent font-semibold text-[15px] inline-flex items-center justify-center gap-2"
+    >
+      <FileDown size={18} /> {texto}
+    </a>
+  );
+}
+
 export default async function FirmarPage(props: { params: Promise<{ token: string }> }) {
   const { token } = await props.params;
   const v = await consultar(token);
@@ -69,12 +104,15 @@ export default async function FirmarPage(props: { params: Promise<{ token: strin
           texto={`Este enlace no corresponde a un reporte pendiente de firma. Para confirmar, comunícate con ${MARCA.nombre} al ${MARCA.telefonos}.`}
         />
       ) : v.estado === 'firmado' ? (
-        <Aviso
-          icono={<CheckCircle2 size={26} strokeWidth={2.2} />}
-          color="bg-teal/15 text-teal"
-          titulo="Reporte firmado"
-          texto={`El reporte de servicio del ${fechaDMA(v.fecha)} (folio ${v.folio}) ya fue firmado${v.firmadoPor ? ` por ${v.firmadoPor}` : ''}. Gracias.`}
-        />
+        <>
+          <Aviso
+            icono={<CheckCircle2 size={26} strokeWidth={2.2} />}
+            color="bg-teal/15 text-teal"
+            titulo="Reporte firmado"
+            texto={`El reporte de servicio del ${fechaDMA(v.fecha)} (folio ${v.folio}) ya fue firmado${v.firmadoPor ? ` por ${v.firmadoPor}` : ''}. Gracias.`}
+          />
+          <BotonCopiaPdf token={token} texto="Descargar mi copia firmada (PDF)" />
+        </>
       ) : v.estado === 'vencido' ? (
         <Aviso
           icono={<Clock size={26} strokeWidth={2.2} />}
@@ -94,6 +132,14 @@ export default async function FirmarPage(props: { params: Promise<{ token: strin
               {v.tecnico && <div><span className="block text-[11px] uppercase tracking-wider text-muted">Ing. responsable</span>{v.tecnico}</div>}
             </div>
             {v.recibio && <p className="text-[12.5px] text-muted mt-3">En sitio recibió: {v.recibio}</p>}
+            <a
+              href={`/api/firmar/${token}/pdf`}
+              target="_blank"
+              rel="noopener"
+              className="inline-flex items-center gap-1.5 mt-3 text-[13.5px] font-semibold text-teal underline underline-offset-2"
+            >
+              <FileDown size={16} /> Ver el reporte completo en PDF
+            </a>
           </div>
 
           {v.actividades.length > 0 && (
@@ -135,6 +181,8 @@ export default async function FirmarPage(props: { params: Promise<{ token: strin
               <p className="text-[14px] whitespace-pre-line">{v.observaciones}</p>
             </div>
           )}
+
+          <AvisoSeguridad folio={v.folio} />
 
           <FormFirma token={token} />
         </>

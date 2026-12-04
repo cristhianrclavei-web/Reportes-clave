@@ -18,6 +18,7 @@ import { descripcionCorta } from './descripcionEquipo';
 import { urlVerificacion } from './etiquetaMantenimiento';
 import { AnexoFallaTierra, anexosDeReporte, etiquetaDispositivo, fechaHoraEnMexico, horaEnMexico } from './anexoFallaTierra';
 import { anexosGuiaDeReporte, type AnexoGuia } from './anexoGuia';
+import { dispositivoCorto } from './firmaConstancia';
 import {
   FormatoLlenado, ETIQUETA_FRECUENCIA, ETIQUETA_RESULTADO, ETIQUETA_RESULTADO_DISP, resumenFormato,
   resumenDispositivos, resumenPorTipo, tipoDispositivo,
@@ -635,7 +636,8 @@ export async function generateReportPdf(report: ReportRow, supabase?: any, opcio
     if (data.firmaClienteData || !ausente) {
       await drawSignature(x, label, `${data.firmaClienteNombre || '—'}${data.firmaClienteFecha ? ' · ' + data.firmaClienteFecha : ''}`, data.firmaClienteData);
       if (data.firmaClienteData && data.firmaRemota?.firmadoEn) {
-        page.drawText('Firmado a distancia mediante enlace', { x: x + 4, y: y - 18 - sigBoxH - 8, size: 6.5, font, color: GRAY_TEXT });
+        const nota = data.firmaRemota.huella ? 'Firmado a distancia mediante enlace · ver «Constancia de firma» al final' : 'Firmado a distancia mediante enlace';
+        page.drawText(nota, { x: x + 4, y: y - 18 - sigBoxH - 8, size: 6.5, font, color: GRAY_TEXT });
       }
       return;
     }
@@ -1322,6 +1324,134 @@ export async function generateReportPdf(report: ReportRow, supabase?: any, opcio
         y = top - h;
       });
       y -= 12;
+    }
+  }
+
+  // ================= CONSTANCIA DE FIRMA A DISTANCIA =================
+  // Solo cuando el cliente firmó por enlace después de que existió la
+  // constancia (los reportes firmados antes no tienen huella).
+  if (data.firmaClienteData && data.firmaRemota?.huella) {
+    await drawConstanciaFirma();
+  }
+
+  // Hoja con los datos que se registraron al firmar (quién, cuándo, desde
+  // dónde) y si el reporte sigue igual que cuando se firmó.
+  async function drawConstanciaFirma() {
+    const fr = data.firmaRemota;
+    const verificacion = await verificarFirma();
+
+    newPage();
+    page.drawText('Constancia de firma a distancia', { x: MARGIN, y: y - 14, size: 16, font: display, color: NAVY });
+    page.drawText(`Anexo al reporte de servicio · Folio ${folio} · ${report.empresa_cliente || ''}`, { x: MARGIN, y: y - 28, size: 8, font, color: GRAY_TEXT, maxWidth: contentW });
+    y -= 40;
+    page.drawLine({ start: { x: MARGIN, y }, end: { x: PAGE_W - MARGIN, y }, thickness: 1.5, color: NAVY });
+    y -= 16;
+
+    const explicacion = `El cliente firmó este reporte desde un enlace personal que ${MARCA.nombre} le envió. Al firmar quedaron registrados los datos de abajo. La huella digital se calcula con lo que el cliente vio antes de firmar (cliente, folio, fecha, trabajo realizado, equipos, formatos y observaciones), su nombre, su firma y la hora exacta: si cualquiera de esos datos cambia después, la huella ya no coincide.`;
+    for (const linea of wrapText(explicacion, font, 9, contentW)) {
+      page.drawText(linea, { x: MARGIN, y, size: 9, font, color: NAVY });
+      y -= 12;
+    }
+    y -= 10;
+
+    // Resultado de la comprobación, en un recuadro de color.
+    let colorCaja = GRAY_TEXT;
+    let textoCaja = 'No se pudo comprobar la huella al generar este PDF. Vuelve a descargarlo más tarde.';
+    if (verificacion === true) {
+      colorCaja = VERDE;
+      textoCaja = 'Verificado: el reporte y la firma están exactamente como el cliente los firmó.';
+    } else if (verificacion === false) {
+      colorCaja = ROJO;
+      textoCaja = 'Atención: el reporte o la firma cambiaron después de que el cliente firmó. Este contenido no es el que se firmó.';
+    }
+    const lineasCaja = wrapText(textoCaja, bold, 9.5, contentW - 20);
+    const altoCaja = 14 + lineasCaja.length * 13;
+    page.drawRectangle({ x: MARGIN, y: y - altoCaja, width: contentW, height: altoCaja, color: colorCaja, opacity: 0.12, borderColor: colorCaja, borderWidth: 1 });
+    lineasCaja.forEach((linea, i) => {
+      page.drawText(linea, { x: MARGIN + 10, y: y - 16 - i * 13, size: 9.5, font: bold, color: colorCaja });
+    });
+    y -= altoCaja + 18;
+
+    // Datos registrados, uno por renglón.
+    const huella = String(fr.huella);
+    const filas: [string, string[]][] = [
+      ['Firmó', [data.firmaClienteNombre || '—']],
+      ['Fecha y hora', [fr.firmadoEn ? `${fechaHoraEnMexico(fr.firmadoEn)} (hora del centro de México)` : '—']],
+      ['Dirección IP', [fr.ip || '—']],
+      ['Dispositivo', [dispositivoCorto(fr.dispositivo)]],
+      ['Enlace enviado', [fr.creadoEn ? fechaHoraEnMexico(fr.creadoEn) : '—']],
+      ['Enlace válido hasta', [fr.venceEn ? fechaHoraEnMexico(fr.venceEn) : '—']],
+      ['Huella digital (SHA-256)', [huella.slice(0, 32), huella.slice(32)]],
+    ];
+    const anchoEtiqueta = 140;
+    for (const [etiqueta, valores] of filas) {
+      const alto = 8 + valores.length * 12;
+      page.drawText(etiqueta.toUpperCase(), { x: MARGIN, y: y - 11, size: 7, font: bold, color: GRAY_TEXT });
+      valores.forEach((valor, i) => {
+        page.drawText(valor, { x: MARGIN + anchoEtiqueta, y: y - 11 - i * 12, size: 9.5, font: etiqueta === 'Firmó' ? bold : font, color: NAVY, maxWidth: contentW - anchoEtiqueta });
+      });
+      y -= alto;
+      page.drawLine({ start: { x: MARGIN, y }, end: { x: PAGE_W - MARGIN, y }, thickness: 0.4, color: GRAY_LINE });
+      y -= 4;
+    }
+
+    // El navegador tal como lo reportó, en letra chica, por si hay que revisarlo.
+    const navegadorCompleto = String(fr.dispositivo || '');
+    const parentesis = navegadorCompleto.indexOf(' (');
+    if (parentesis !== -1) {
+      y -= 4;
+      const detalle = `Navegador reportado: ${navegadorCompleto.slice(parentesis + 2, -1)}`;
+      for (const linea of wrapText(detalle, font, 6.5, contentW).slice(0, 3)) {
+        page.drawText(linea, { x: MARGIN, y, size: 6.5, font, color: GRAY_TEXT });
+        y -= 8;
+      }
+    }
+    y -= 14;
+
+    // La firma tal como quedó guardada.
+    page.drawText('FIRMA REGISTRADA', { x: MARGIN, y, size: 7, font: bold, color: GRAY_TEXT });
+    y -= 6;
+    const anchoFirma = 220;
+    const altoFirma = 80;
+    boxBorder(MARGIN, y, anchoFirma, altoFirma);
+    try {
+      const bytes = Uint8Array.from(Buffer.from(String(data.firmaClienteData).split(',')[1], 'base64'));
+      const img = await pdfDoc.embedPng(bytes);
+      const escala = Math.min((anchoFirma - 10) / img.width, (altoFirma - 10) / img.height);
+      const w = img.width * escala;
+      const h = img.height * escala;
+      page.drawImage(img, { x: MARGIN + (anchoFirma - w) / 2, y: y - altoFirma + (altoFirma - h) / 2, width: w, height: h });
+    } catch {
+      // si la imagen falla, queda el recuadro vacío; los datos de arriba siguen
+    }
+    y -= altoFirma + 20;
+
+    const aclaracion = `Esta constancia es un registro técnico de cómo y cuándo se firmó. No sustituye a la firma electrónica avanzada (e.firma del SAT). Para cualquier duda sobre este documento comunícate con ${MARCA.nombre} al ${MARCA.telefonos}.`;
+    for (const linea of wrapText(aclaracion, font, 7.5, contentW)) {
+      page.drawText(linea, { x: MARGIN, y, size: 7.5, font, color: GRAY_TEXT });
+      y -= 10;
+    }
+
+    page.drawText(`Generado el ${new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' })} · ${MARCA.nombre} · Folio ${folio} · Constancia de firma`, {
+      x: MARGIN, y: MARGIN / 2, size: 6.5, font, color: GRAY_TEXT,
+    });
+  }
+
+  // true = la huella coincide, false = cambió, null = no se pudo revisar
+  // (sin conexión a la base o el reporte no tiene constancia).
+  async function verificarFirma(): Promise<boolean | null> {
+    if (!supabase) return null;
+    try {
+      const { data: resultado, error } = await supabase.rpc('firma_remota_verificar', { p_report_id: report.id });
+      if (error) {
+        console.error('[reporte-pdf] firma_remota_verificar:', error.message);
+        return null;
+      }
+      if (!resultado) return null;
+      return resultado.coincide === true;
+    } catch (err: any) {
+      console.error('[reporte-pdf] No se pudo verificar la firma:', err?.message);
+      return null;
     }
   }
 

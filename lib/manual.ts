@@ -190,7 +190,7 @@ export const MANUAL_TECNICO: SeccionManual[] = [
         pasos: [
           'En Firmas elige «El cliente no está» y anota el motivo.',
           'Guarda el reporte. Queda como pendiente de firma.',
-          'Desde el reporte puedes mandar por WhatsApp un enlace para que el cliente firme desde su teléfono.',
+          'Desde el reporte puedes mandar por WhatsApp un enlace para que el cliente firme desde su teléfono. La página le explica que solo se pide su nombre y su firma, le deja ver el PDF antes de firmar y descargar su copia firmada. Al firmar se guardan fecha y hora, IP, dispositivo y una huella del reporte; el PDF trae al final la hoja «Constancia de firma», que dice si el reporte sigue igual que cuando se firmó.',
         ],
       },
       {
