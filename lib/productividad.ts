@@ -6,6 +6,7 @@
 
 import { evaluarServicio } from './eficiencia';
 import { Servicio } from './serviciosProgramados';
+import { minutosDeServicio } from './horarioServicio';
 
 // Más de 16 h en un solo servicio es un cierre olvidado, no trabajo.
 const TOPE_MIN = 16 * 60;
@@ -43,19 +44,11 @@ function restarDias(fecha: string, dias: number): string {
   return new Date(Date.UTC(y, m - 1, d - dias)).toISOString().slice(0, 10);
 }
 
-// «14:25» → 865 minutos desde medianoche; null si no es una hora.
-function minutosDelDia(hora?: string | null): number | null {
-  const partes = /^(\d{1,2}):(\d{2})/.exec(hora || '');
-  if (!partes) return null;
-  return Number(partes[1]) * 60 + Number(partes[2]);
-}
-
-// Tiempo en sitio según el reporte: de su hora de llegada a su hora de salida.
+// Tiempo en sitio según el reporte: de su hora de llegada a su hora de
+// salida (si la salida es menor, es del día siguiente: trabajo nocturno).
 function minutosDeReporte(r: ReporteDia): number {
-  const llegada = minutosDelDia(r.data?.horaLlegada);
-  const salida = minutosDelDia(r.data?.horaSalida);
-  if (llegada === null || salida === null) return 0;
-  const min = salida - llegada;
+  const min = minutosDeServicio(r.data?.horaLlegada, r.data?.horaSalida);
+  if (min === null) return 0;
   return min > 0 && min <= TOPE_MIN ? min : 0;
 }
 

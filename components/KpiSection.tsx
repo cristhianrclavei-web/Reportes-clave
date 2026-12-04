@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { minutosDeServicio } from '@/lib/horarioServicio';
 import { Users, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ReportDetail, techName } from './ReportDetailModal';
 import BotonInfo from '@/components/BotonInfo';
@@ -17,22 +18,10 @@ const REVISOR_CORTO = REVISOR_PARTES.length > 2
 
 type Report = ReportDetail;
 
-function parseTimeToMinutes(t?: string | null): number | null {
-  if (!t) return null;
-  const m = t.match(/^(\d{1,2}):(\d{2})/);
-  if (!m) return null;
-  const hh = parseInt(m[1], 10);
-  const mm = parseInt(m[2], 10);
-  if (hh > 23 || mm > 59) return null;
-  return hh * 60 + mm;
-}
-
 function reportDurationMinutes(r: Report): number | null {
-  const a = parseTimeToMinutes(r.data?.horaLlegada);
-  const b = parseTimeToMinutes(r.data?.horaSalida);
-  if (a === null || b === null) return null;
-  let diff = b - a;
-  if (diff < 0) diff += 24 * 60; // por si el servicio cruza la medianoche
+  // Si cruza la medianoche, la salida cuenta como del día siguiente.
+  const diff = minutosDeServicio(r.data?.horaLlegada, r.data?.horaSalida);
+  if (diff === null) return null;
   if (diff <= 0 || diff > 14 * 60) return null; // descarta capturas con error evidente (> 14h)
   return diff;
 }

@@ -2,6 +2,7 @@ import { createClient } from './supabaseClient';
 import { fechaLocal, hoyLocal, sumarDias } from './fechaHoy';
 import { tipoActividad } from './tiposActividad';
 import { infoMotivoParada } from './paradas';
+import { terminaDiaSiguiente } from './horarioServicio';
 import {
   ActividadDelDia, ServicioDelDia, PausaDeServicio, Segmento, ClaseTiempo, TrasladoDelDia, ReporteDelDia, EstanciaGps, ParadaDelDia, segmentosDelDia, minutosPorClaseTiempo,
 } from './jornada';
@@ -129,7 +130,9 @@ export async function cargarDatosJornadas(desde: string, hasta: string): Promise
   const listaReportes: ReporteJornada[] = [];
   for (const r of (reportes.data || []) as any[]) {
     const inicio = horaDelDia(r.fecha, r.llegada);
-    const fin = horaDelDia(r.fecha, r.salida);
+    let fin = horaDelDia(r.fecha, r.salida);
+    // Trabajo nocturno (22:30 → 04:00): la salida es del día siguiente.
+    if (fin !== null && terminaDiaSiguiente(r.llegada, r.salida)) fin = horaDelDia(sumarDias(r.fecha, 1), r.salida);
     if (inicio === null || fin === null || fin <= inicio) continue;
     listaReportes.push({ id: r.id, titulo: r.empresa_cliente || 'Reporte', inicio, fin, tecnicoId: r.created_by, fecha: r.fecha, servicioId: r.servicio || null });
   }

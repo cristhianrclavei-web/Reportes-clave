@@ -51,11 +51,14 @@ describe('serieProductividad', () => {
       // Dos reportes sueltos del mismo cliente el mismo día: cuenta el más largo.
       rep({ id: 'r3', empresa_cliente: 'Beta' }, { horaLlegada: '10:00', horaSalida: '11:00' }),
       rep({ id: 'r4', empresa_cliente: 'beta ' }, { horaLlegada: '10:00', horaSalida: '12:00' }),
-      // Horas incompletas o al revés: no suman.
+      // Horas incompletas, o tan largas que son error de captura (18:00 → 17:00
+      // del día siguiente = 23 h): no suman.
       rep({ id: 'r5', empresa_cliente: 'Gama' }, { horaLlegada: '10:00' }),
-      rep({ id: 'r6', empresa_cliente: 'Delta' }, { horaLlegada: '18:00', horaSalida: '09:00' }),
+      rep({ id: 'r6', empresa_cliente: 'Delta' }, { horaLlegada: '18:00', horaSalida: '17:00' }),
+      // Nocturno: la salida es del día siguiente (22:30 → 04:00 = 5 h 30 min).
+      rep({ id: 'r7', empresa_cliente: 'Hotel' }, { horaLlegada: '22:30', horaSalida: '04:00' }),
     ], '2026-10-09', 1);
-    expect(s[0]).toMatchObject({ minutos: 60 + 150 + 120, minutosDeReportes: 270, reportes: 7 });
+    expect(s[0]).toMatchObject({ minutos: 60 + 150 + 120 + 330, minutosDeReportes: 270 + 330, reportes: 8 });
   });
 
   it('cuenta los reportes por la fecha del servicio', () => {

@@ -1,6 +1,7 @@
 'use client';
 
 import VisorFotos from '@/components/VisorFotos';
+import { textoHoraSalida } from '@/lib/horarioServicio';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, EyeOff, PenLine, X } from 'lucide-react';
 import Logo from '@/components/Logo';
@@ -152,7 +153,7 @@ export function HojaReporte({ preview, paraCliente = false, folio }: {
           <Dato etiqueta="Lista de conceptos" valor={data.listaConceptos} />
           <Dato etiqueta="Fecha" valor={preview.fecha ? fechaDMA(preview.fecha) : null} />
           <Dato etiqueta="Hora llegada" valor={data.horaLlegada} />
-          <Dato etiqueta="Hora salida" valor={data.horaSalida} />
+          <Dato etiqueta="Hora salida" valor={textoHoraSalida(data.horaLlegada, data.horaSalida)} />
           <Dato etiqueta="Empresa / Cliente" valor={preview.empresaCliente} />
           <Dato etiqueta="Ord. de compra" valor={data.ordCompra} />
         </Cuadro>

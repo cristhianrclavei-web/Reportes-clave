@@ -4,6 +4,7 @@ import ExcelJS from 'exceljs';
 import { REPORT_TEMPLATE_XLSX_BASE64 } from './reportTemplateBase64';
 import { MARCA, MARCA_MAYUS } from './marca';
 import { separarTipos } from './tiposServicio';
+import { textoHoraSalida } from './horarioServicio';
 
 type ReportRow = {
   id: string;
@@ -102,7 +103,7 @@ export async function generateReportXlsx(report: ReportRow): Promise<Buffer> {
   setValueShrinkToFit(sheet.getCell('G9'), data.listaConceptos || '', 22);
   setValueShrinkToFit(sheet.getCell('G10'), report.fecha || '', 14);
   setValueShrinkToFit(sheet.getCell('G11'), data.horaLlegada || '', 14);
-  setValueShrinkToFit(sheet.getCell('G12'), data.horaSalida || '', 14);
+  setValueShrinkToFit(sheet.getCell('G12'), textoHoraSalida(data.horaLlegada, data.horaSalida), 14);
   setValueShrinkToFit(sheet.getCell('G13'), report.empresa_cliente || '', 22);
   setValueShrinkToFit(sheet.getCell('G14'), data.ordCompra || '', 14);
 

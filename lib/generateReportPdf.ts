@@ -19,6 +19,7 @@ import { urlVerificacion } from './etiquetaMantenimiento';
 import { AnexoFallaTierra, anexosDeReporte, etiquetaDispositivo, fechaHoraEnMexico, horaEnMexico } from './anexoFallaTierra';
 import { anexosGuiaDeReporte, type AnexoGuia } from './anexoGuia';
 import { dispositivoCorto } from './firmaConstancia';
+import { textoHoraSalida } from './horarioServicio';
 import {
   FormatoLlenado, ETIQUETA_FRECUENCIA, ETIQUETA_RESULTADO, ETIQUETA_RESULTADO_DISP, resumenFormato,
   resumenDispositivos, resumenPorTipo, tipoDispositivo,
@@ -215,7 +216,7 @@ export async function generateReportPdf(report: ReportRow, supabase?: any, opcio
     ['Lista de conceptos', data.listaConceptos || '—'],
     ['Fecha', fechaDMA(report.fecha)],
     ['Hora llegada', data.horaLlegada || '—'],
-    ['Hora salida', data.horaSalida || '—'],
+    ['Hora salida', textoHoraSalida(data.horaLlegada, data.horaSalida) || '—'],
     ['Empresa / Cliente', report.empresa_cliente || '—'],
     ['Ord. de compra', data.ordCompra || '—'],
   ];

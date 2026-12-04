@@ -1,6 +1,7 @@
 'use client';
 
 import AnexarFallaTierra from '@/components/lazos/AnexarFallaTierra';
+import { minutosDeServicio, terminaDiaSiguiente } from '@/lib/horarioServicio';
 import { aplicaAnexo } from '@/lib/anexosPorSistema';
 import AnexarGuia from '@/components/guias/AnexarGuia';
 import { anexosGuiaDeReporte, type AnexoGuia } from '@/lib/anexoGuia';
@@ -786,14 +787,11 @@ export default function NuevoReportePage() {
   }, [empresaCliente, horaLlegada, horaSalida, ingACargo, personalAdicional, clienteAusente, motivoAusente, fechaNoCoincide, equipos]);
 
   // Duración entre llegada y salida, para que un 7:30 puesto en lugar de 19:30
-  // salte a la vista antes de firmar.
+  // salte a la vista antes de firmar. Si la salida es menor que la llegada,
+  // es trabajo nocturno y termina al día siguiente (lib/horarioServicio.ts).
   const duracionTexto = (() => {
-    if (!horaLlegada || !horaSalida) return '';
-    const [hl, ml] = horaLlegada.split(':').map(Number);
-    const [hs, ms] = horaSalida.split(':').map(Number);
-    if ([hl, ml, hs, ms].some((n) => Number.isNaN(n))) return '';
-    const min = (hs * 60 + ms) - (hl * 60 + ml);
-    if (min < 0) return 'la salida es antes que la llegada';
+    const min = minutosDeServicio(horaLlegada, horaSalida);
+    if (min === null) return '';
     if (min === 0) return 'misma hora';
     const h = Math.floor(min / 60);
     const m = min % 60;
@@ -1951,6 +1949,7 @@ export default function NuevoReportePage() {
                 <span className="font-mono font-semibold">{horaLlegada}</span>
                 <span className="text-muted"> a </span>
                 <span className="font-mono font-semibold">{horaSalida}</span>
+                {terminaDiaSiguiente(horaLlegada, horaSalida) && <span className="text-muted"> del día siguiente</span>}
                 <span className="text-muted"> · {duracionTexto}</span>
               </p>
             </div>
